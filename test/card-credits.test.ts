@@ -7,7 +7,8 @@ import { createHash, createHmac } from "node:crypto";
 
 Object.assign(process.env, {
   SUPABASE_URL: "http://supabase.test", SUPABASE_SERVICE_KEY: "test-service", ANTHROPIC_API_KEY: "test-anthropic",
-  PAYGATE_AUTH_SECRET: "pg-secret", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_test", RESEND_API_KEY: "re_test",
+  PAYGATE_AUTH_SECRET: "synthetic-pg-secret-for-tests", // still set, to prove ?pg_token= equal to it grants nothing
+  STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_test", RESEND_API_KEY: "re_test",
 });
 
 let agentRuns = 0;
@@ -149,11 +150,39 @@ test("an unknown or malformed key: -32402, no work", async () => {
   expect(agentRuns).toBe(0);
 });
 
-test("calls still proxied by the old Railway PayGate (pg_token) are not charged twice", async () => {
-  const body = await call("verity_verify", { "x-api-key": KEY }, { query: "q" }, { pg_token: "pg-secret" });
-  expect(body.result.content[0].text).toBe("ran");
+// The legacy Railway PayGate free pass (?pg_token=<PAYGATE_AUTH_SECRET>) was removed on 30/11/2026.
+const PG = { pg_token: "synthetic-pg-secret-for-tests" };
+
+test("pg_token equal to PAYGATE_AUTH_SECRET with no key: payment message, tool does not run, no credit change", async () => {
+  const body = await call("verity_deep_check", {}, { query: "q" }, PG);
+  expect(JSON.stringify(body)).toContain("Payment not configured");
+  expect(body.result.content[0].text).not.toBe("ran");
+  expect(agentRuns).toBe(0);
   expect(rpcCalls).toHaveLength(0);
+  expect(ledger).toHaveLength(0);
   expect(keys.get(h(KEY))!.credits).toBe(707);
+});
+
+test("pg_token equal to PAYGATE_AUTH_SECRET with an unknown key: -32402, tool does not run, no credit change", async () => {
+  const body = await call("verity_deep_check", { "x-api-key": "pg_" + "c".repeat(48) }, { query: "q" }, PG);
+  expect(body.error.code).toBe(-32402);
+  expect(agentRuns).toBe(0);
+  expect(ledger).toHaveLength(0);
+});
+
+test("pg_token plus a valid x-api-key: normal paid path, charged exactly once", async () => {
+  const body = await call("verity_verify", { "x-api-key": KEY }, { query: "q" }, PG);
+  expect(body.result.content[0].text).toBe("ran");
+  expect(agentRuns).toBe(1);
+  expect(rpcCalls.filter((f) => f === "credit_charge")).toHaveLength(1);
+  expect(ledger.map((l) => l.reason)).toEqual(["charge"]);
+  expect(keys.get(h(KEY))!.credits).toBe(697);
+});
+
+test("pg_token plus a valid x-api-key on check_credits: charged 1 credit, not a free lookup", async () => {
+  const body = await call("check_credits", { "x-api-key": KEY }, {}, PG);
+  expect(body.result.content[0].text).toContain("706 credits remaining");
+  expect(ledger.map((l) => l.reason)).toEqual(["charge"]);
 });
 
 test("no key and no pg_token: payment message, nothing runs", async () => {
