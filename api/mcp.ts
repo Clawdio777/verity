@@ -1,8 +1,8 @@
 /**
  * POST /api/mcp — VERITY MCP HTTP endpoint (Streamable HTTP transport)
  * For Smithery and other MCP clients. Paid with card credits: the buyer's `pg_` key in X-Api-Key, charged per call
- * in Supabase (api/_credits.ts, 18/11/2026; replaced the PayGate proxy on Railway, whose pg_token calls still work
- * until it is retired). The hosted endpoint never
+ * in Supabase (api/_credits.ts, 18/11/2026; replaced the PayGate proxy on Railway; its ?pg_token=
+ * free pass was removed on 30/11/2026). The hosted endpoint never
  * accepts a wallet private key (removed 22/10/2026: the x402 docs keep the buyer's key on the buyer's
  * machine). Wallet (USDC) buyers use the local stdio server `npx verity-mcp` (mcp-server.mjs).
  */
@@ -156,9 +156,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
-  // PayGated auth — token embedded in PAYGATE_REMOTE_URL query string (PayGated preserves ?pg_token=... when proxying)
-  const pgToken    = req.query.pg_token as string | undefined;
-  const isPaygated = !!pgToken && !!process.env.PAYGATE_AUTH_SECRET && pgToken === process.env.PAYGATE_AUTH_SECRET;
   const defaultCallerId = (req.headers["caller_id"] ?? req.headers["x-caller-id"]) as string | undefined;
 
   const body = req.body as { jsonrpc: string; id: any; method: string; params?: any };
@@ -232,7 +229,7 @@ Calls on this hosted endpoint are paid from VERITY credits (card). To pay per ca
   if (method === "tools/call") {
     const { name, arguments: args } = params as { name: string; arguments: Record<string, any> };
 
-    const apiKey = isPaygated ? undefined : readApiKey(req.headers);
+    const apiKey = readApiKey(req.headers);
 
     if (name === "check_credits") {
       const userKey = String(args?.key || apiKey || "").trim();
@@ -281,18 +278,10 @@ Calls on this hosted endpoint are paid from VERITY credits (card). To pay per ca
       }
     }
 
-    if (!isPaygated) {
-      return res.json({
-        jsonrpc: "2.0", id,
-        result: { content: [{ type: "text", text: "⚠️ **Payment not configured.**\n\nTwo options:\n\n**Option 1 — Pay with card (no wallet needed):**\nBuy credits at https://verity.basechainlabs.com/#get-access and use your API key as `VERITY_API_KEY` in settings.\n\n**Option 2 — Pay with USDC (x402):**\nRun VERITY locally with `npx verity-mcp` and set `VERITY_PRIVATE_KEY` on your own machine. Your key never leaves your computer; never send it to any hosted service." }] },
-      });
-    }
-
-    try {
-      return res.json({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: await work() }] } });
-    } catch (e: any) {
-      return res.json({ jsonrpc: "2.0", id, error: { code: -32000, message: e.message } });
-    }
+    return res.json({
+      jsonrpc: "2.0", id,
+      result: { content: [{ type: "text", text: "⚠️ **Payment not configured.**\n\nTwo options:\n\n**Option 1 — Pay with card (no wallet needed):**\nBuy credits at https://verity.basechainlabs.com/#get-access and use your API key as `VERITY_API_KEY` in settings.\n\n**Option 2 — Pay with USDC (x402):**\nRun VERITY locally with `npx verity-mcp` and set `VERITY_PRIVATE_KEY` on your own machine. Your key never leaves your computer; never send it to any hosted service." }] },
+    });
   }
 
   return res.json({ jsonrpc: "2.0", id, error: { code: -32601, message: `Method not found: ${method}` } });
