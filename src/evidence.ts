@@ -1,3 +1,4 @@
+import { safeFetch } from "./safe-fetch.js";
 /**
  * evidence.ts — the code-side check on every VERITY verdict.
  *
@@ -211,7 +212,7 @@ const UA = "Mozilla/5.0 (compatible; VERITY-Bot/1.1; +https://verity.basechainla
 
 async function fetchDirect(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "text/html,text/plain,application/xhtml+xml" }, redirect: "follow", signal: AbortSignal.timeout(15000) });
+    const res = await safeFetch(url, { headers: { "User-Agent": UA, Accept: "text/html,text/plain,application/xhtml+xml" }, totalDeadlineMs: 15_000, maxBytes: 8_000_000 });
     if (!res.ok) return null;
     const type = res.headers.get("content-type") ?? "";
     if (!/text|html|xml|json|markdown/.test(type)) return null;

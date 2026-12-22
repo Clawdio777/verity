@@ -11,6 +11,7 @@
  * 8. storeCallerMemory    — Save new context for this caller
  */
 
+import { safeFetch } from "./safe-fetch.js";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { htmlToText, isPrimarySource, pageExcerpt, rankOfficialFirst } from "./evidence.js";
@@ -488,9 +489,9 @@ async function runFetchUrl(input: Record<string, any>): Promise<string> {
 
 async function fallbackFetch(url: string, find?: string): Promise<string> {
   try {
-    const res = await fetch(url, {
+    const res = await safeFetch(url, {
       headers: { "User-Agent": "VERITY-Bot/1.0 (fact-check agent)" },
-      signal: AbortSignal.timeout(15000),
+      totalDeadlineMs: 15_000,
     });
     if (!res.ok) return `Could not fetch URL: HTTP ${res.status}`;
     const html = await res.text();
