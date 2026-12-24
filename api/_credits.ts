@@ -117,7 +117,7 @@ export async function paidRun<T>(key: string, tool: string, work: () => Promise<
 /** Buyer-facing text for a refused charge. */
 export function refusedText(r: { reason: string; balance: number }, tool: string, topUpUrl: string): string {
   if (r.reason === "insufficient")
-    return `Insufficient credits: ${tool} costs ${PRICES[tool] ?? 1} credits, you have ${r.balance}. Top up at ${topUpUrl}`;
+    return `Insufficient credits: ${tool} costs ${PRICES[tool] ?? 1} credits, you have ${r.balance}. Card top-ups are paused. Payment options: ${topUpUrl}`;
   if (r.reason === "inactive") return "This API key has been disabled.";
-  return "Invalid API key. Use the full pg_… key from your purchase email, or recover it at " + topUpUrl;
+  return "Invalid API key. Use the full pg_… key from your purchase. Key recovery is unavailable. Payment options: " + topUpUrl;
 }

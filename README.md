@@ -52,7 +52,7 @@ The facts it is derived from are in `evidence_summary`: `verified_quotes`, `unve
 
 Set one of two environment variables. If both are set, `VERITY_API_KEY` is used.
 
-**Card credits** (no wallet): buy credits at [verity.basechainlabs.com/#get-access](https://verity.basechainlabs.com/#get-access) and use the `pg_` key from your purchase email. The package sends each tool call to `https://verity.basechainlabs.com/api/mcp` with the key in the `X-Api-Key` header, and the call is charged to your credits.
+**Card credits** (no wallet): new card purchases are paused. If you already have a `pg_` key, it still works. The package sends each tool call to `https://verity.basechainlabs.com/api/mcp` with the key in the `X-Api-Key` header, and the call is charged to your credits.
 
 ```json
 {

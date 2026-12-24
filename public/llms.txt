@@ -17,7 +17,7 @@ Built by BaseChain Labs (https://basechainlabs.com)
 
 ## Endpoints and pricing
 
-Pay per call in USDC on Base via x402, or with card credits (1 credit = $0.01 USD).
+Pay per call in USDC on Base via x402, or with existing card credits (1 credit = $0.01 USD). New card purchases are paused.
 
 - POST /api/verify: one claim, 0.10 USDC or 10 credits
 - POST /api/deep-check: deeper search for high-stakes claims, 0.50 USDC or 50 credits
@@ -30,7 +30,7 @@ Pay per call in USDC on Base via x402, or with card credits (1 credit = $0.01 US
 npx verity-mcp
 ```
 
-Run it locally to pay in USDC; your wallet key stays on your machine. The hosted MCP endpoint takes an API key from a card credit purchase. Never send a wallet private key to any hosted service.
+Run it locally to pay in USDC; your wallet key stays on your machine. The hosted MCP endpoint takes an existing API key. Never send a wallet private key to any hosted service.
 
 ## Pages
 

@@ -2,6 +2,7 @@
  * Card credits (18/11/2026, replaces the PayGate proxy on Railway).
  * Run: bun test. Supabase, Stripe and Resend are faked at fetch level; the agent is mocked. Nothing paid runs.
  */
+import { readFileSync } from "node:fs";
 import { beforeEach, expect, mock, test } from "bun:test";
 import { createHash, createHmac } from "node:crypto";
 
@@ -75,7 +76,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
 
 const { default: mcp } = await import("../api/mcp.ts");
 const { default: webhook } = await import("../api/stripe-webhook.ts");
-const { default: checkout } = await import("../api/checkout.ts");
+const { default: checkout, CARD_PAUSED_BODY } = await import("../api/checkout.ts");
 const { PRICES, paidRun } = await import("../api/_credits.ts");
 
 const KEY = "pg_" + "a".repeat(48);
@@ -236,14 +237,22 @@ test("a bad signature is refused and adds nothing", async () => {
   expect(keys.has(h(NEW))).toBe(false);
 });
 
-test("checkout makes a PayGate-format key, puts it in the session, and stores nothing before payment", async () => {
-  const res = fakeRes();
-  await checkout({ method: "GET", query: { pack: "pro" }, headers: {} } as any, res);
-  expect(res.statusCode).toBe(303);
-  const body = new URLSearchParams(stripeBodies[0]);
-  expect(body.get("metadata[paygate_api_key]")).toMatch(/^pg_[0-9a-f]{48}$/);
-  expect(body.get("metadata[paygate_credits]")).toBe("6000");
-  expect(body.get("line_items[0][price_data][unit_amount]")).toBe("5000");
-  expect(body.get("success_url")).toContain(body.get("metadata[paygate_api_key]")!);
+test("card checkout is paused: same reply for every pack, no key, no Stripe session, nothing stored", () => {
+  for (const req of [{ method: "GET", query: { pack: "pro" } }, { method: "GET", query: {} }, { method: "POST", body: {} }]) {
+    const res = fakeRes();
+    checkout(req as any, res);
+    expect(res.statusCode).toBe(503);
+    expect(res.body).toEqual(CARD_PAUSED_BODY);
+    expect(res.location).toBeUndefined();
+  }
+  expect(stripeBodies).toHaveLength(0);
   expect(rpcCalls).toHaveLength(0);
+});
+
+test("nothing public still offers a card purchase", () => {
+  const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  expect(read("public/index.html")).not.toMatch(/\/api\/checkout|Pay with card/);
+  expect(read("public/index.html")).toContain("Card payments are paused");
+  for (const f of ["api/mcp.ts", "api/_credits.ts", "README.md", "public/SKILL.md", "public/llms.txt", "public/.well-known/mcp/server-card.json"])
+    expect(read(f)).not.toMatch(/buy credits at|from a card credit purchase|recover it at/i);
 });
