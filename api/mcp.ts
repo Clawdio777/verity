@@ -240,7 +240,7 @@ Calls on this hosted endpoint are paid from VERITY credits (card). To pay per ca
         const credits = await balance(userKey);
         if (credits === null) return "Key not found. Make sure you're using your full `pg_xxx...` API key.";
         return credits < 100
-          ? `⚠️ **Low balance: ${credits} credits remaining**\n\nTop up at: ${TOP_UP_URL}`
+          ? `⚠️ **Low balance: ${credits} credits remaining**\n\nCard top-ups are paused. Payment options: ${TOP_UP_URL}`
           : `✅ **${credits} credits remaining**\n\n10cr/verify · 50cr/deep-check · 75cr/batch · 10cr/agent · 1cr/credit check`;
       };
       try {
@@ -280,7 +280,7 @@ Calls on this hosted endpoint are paid from VERITY credits (card). To pay per ca
 
     return res.json({
       jsonrpc: "2.0", id,
-      result: { content: [{ type: "text", text: "⚠️ **Payment not configured.**\n\nTwo options:\n\n**Option 1 — Pay with card (no wallet needed):**\nBuy credits at https://verity.basechainlabs.com/#get-access and use your API key as `VERITY_API_KEY` in settings.\n\n**Option 2 — Pay with USDC (x402):**\nRun VERITY locally with `npx verity-mcp` and set `VERITY_PRIVATE_KEY` on your own machine. Your key never leaves your computer; never send it to any hosted service." }] },
+      result: { content: [{ type: "text", text: "⚠️ **Payment not configured.**\n\n**Already have a VERITY API key?** Set it as `VERITY_API_KEY` in settings. Card purchases of new credits are paused.\n\n**Pay with USDC (x402):**\nRun VERITY locally with `npx verity-mcp` and set `VERITY_PRIVATE_KEY` on your own machine. Your key never leaves your computer; never send it to any hosted service." }] },
     });
   }
 

@@ -138,7 +138,7 @@ GET https://verity.basechainlabs.com/api/agent?agent-card=true
 
 ## MCP (Claude Desktop / Cursor)
 
-The hosted MCP endpoint is paid with an API key from a card credit purchase (https://verity.basechainlabs.com/#get-access). To pay in USDC on Base, run the npm package locally so your wallet key never leaves your machine. Never send a wallet private key to any hosted service.
+The hosted MCP endpoint is paid with an existing API key. New card purchases are paused. To pay in USDC on Base, run the npm package locally so your wallet key never leaves your machine. Never send a wallet private key to any hosted service.
 
 ```json
 {
